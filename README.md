@@ -55,7 +55,15 @@ flowchart LR
 
 ## 📦 安装方式
 
-### 从源码构建（Chrome / Edge / Arc / Brave）
+### 方式一：直接下载 Release ZIP（推荐，免构建）
+
+1. 前往 [Releases 页面](https://github.com/Juilemo/xmark-ai/releases/latest) 下载最新的 `xmark-ai-v*-chrome.zip`
+2. 将压缩包解压到一个固定目录（目录下直接包含 `manifest.json`）
+3. 打开浏览器扩展管理页：`chrome://extensions/`（Chrome / Edge / Arc / Brave 通用）
+4. 开启右上角 **开发者模式** → 点击 **加载已解压的扩展程序** → 选择解压后的目录
+5. 点击工具栏中的 **XMark AI** 图标打开工作台即可使用
+
+### 方式二：从源码构建
 
 环境要求：Node.js 20+（推荐 22 LTS）
 

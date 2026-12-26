@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Package Chrome MV3 ZIP
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          ZIP_NAME="xmark-ai-${VERSION}-chrome.zip"
+          (cd dist && zip -r "../${ZIP_NAME}" .)
+          sha256sum "${ZIP_NAME}" > "${ZIP_NAME}.sha256"
+          echo "ZIP_NAME=${ZIP_NAME}" >> "$GITHUB_ENV"
+      - name: Verify ZIP contains manifest.json at root
+        run: |
+          unzip -Z1 "${ZIP_NAME}" | grep -qx "manifest.json"
+          unzip -l "${ZIP_NAME}"
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: XMark AI ${{ github.ref_name }}
+          generate_release_notes: false
+          body: |
+            ## XMark AI ${{ github.ref_name }} — Chrome Manifest V3 扩展
+
+            参考 **Dewey** 与 **Tweetsmash** 设计的 X（Twitter）书签同步与大模型智能分类插件。
+
+            ### 免构建直接安装
+            1. 下载下方 **`${{ env.ZIP_NAME }}`** 并解压到一个固定文件夹（确保目录内直接包含 `manifest.json`）
+            2. 在 Chrome / Edge / Arc / Brave 打开 `chrome://extensions/`
+            3. 开启右上角 **开发者模式** → 点击 **加载已解压的扩展程序** → 选择解压后的文件夹
+            4. 点击工具栏中的 **XMark AI** 图标打开工作台即可使用
+
+            ### 本版本主要功能
+            - **一次性抓取全部 X 书签**：事件驱动触底翻页、无默认数量上限、自动追踪分页 `bottomCursor`、HTTP 429 限流倒计时续抓、自愈浮窗 + 工具栏弹窗双入口控制
+            - **三阶段极速高准 LLM 分类引擎**：`0 Token` 本地规则快分 → 抽样聚类初始分类体系 → 微批次并发 Worker 池（实时保存、暂停/继续/停止、同义去重与一键 AI 优化合并）
+            - **Dewey 风格审核流 & X 原生文件夹回写**：支持审核确认 / 极速直写；拥有 X Premium 时可通过真实网页 UI 同步回 X 原生书签文件夹（绝不取消原有书签，支持断点续传）
+            - **Tweetsmash 风格检索与摘要**：`⌘K` / `Ctrl+K` 瞬时全文搜索与 AI 引用问答、智能阅读摘要 Digest、侧边栏伴侣、永久本地 IndexedDB 存档
+            - **多模型直连（BYOK）与导入导出**：DeepSeek / Gemini / OpenAI / 硅基流动 / Groq / OpenRouter / 智谱 / Claude / Ollama / 自定义 OpenAI 兼容接口；支持 JSON / CSV（Excel UTF-8 BOM）/ Markdown（Obsidian）
+          files: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.ZIP_NAME }}.sha256
